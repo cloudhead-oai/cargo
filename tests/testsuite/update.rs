@@ -60,6 +60,44 @@ fn minor_update_two_places() {
 }
 
 #[cargo_test]
+fn renamed_dependency_with_multiple_locked_versions() {
+    Package::new("foo", "1.0.0").publish();
+    Package::new("foo", "2.0.0").publish();
+    Package::new("bar", "1.0.0").dep("foo", "1").publish();
+
+    let manifest = |req: &str| {
+        format!(
+            r#"
+                [package]
+                name = "app"
+                version = "0.1.0"
+                edition = "2021"
+
+                [dependencies]
+                old = {{ package = "foo", version = "{req}" }}
+                new = {{ package = "foo", version = "2" }}
+                bar = "1"
+            "#
+        )
+    };
+    let p = project()
+        .file("Cargo.toml", &manifest("1"))
+        .file("src/lib.rs", "")
+        .build();
+
+    p.cargo("check").run();
+    Package::new("foo", "1.1.0").publish();
+    Package::new("foo", "2.1.0").publish();
+    p.cargo("check --locked").run();
+
+    p.change_file("Cargo.toml", &manifest("1.1"));
+    p.cargo("check").run();
+    let lock = p.read_lockfile();
+    assert!(lock.contains("foo 1.1.0"));
+    assert!(lock.contains("foo 2.0.0"));
+}
+
+#[cargo_test]
 fn transitive_minor_update() {
     Package::new("log", "0.1.0").publish();
     Package::new("serde", "0.1.0").dep("log", "0.1").publish();
