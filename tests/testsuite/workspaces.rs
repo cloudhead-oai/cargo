@@ -1683,13 +1683,18 @@ fn exclude_members_preferred() {
                 [workspace]
                 members = ["foo/bar"]
                 exclude = ["foo"]
+
+                [dependencies]
+                implicit = { path = "implicit" }
             "#,
         )
         .file("src/lib.rs", "")
         .file("foo/Cargo.toml", &basic_manifest("foo", "0.1.0"))
         .file("foo/src/lib.rs", "")
         .file("foo/bar/Cargo.toml", &basic_manifest("bar", "0.1.0"))
-        .file("foo/bar/src/lib.rs", "");
+        .file("foo/bar/src/lib.rs", "")
+        .file("implicit/Cargo.toml", &basic_manifest("implicit", "0.1.0"))
+        .file("implicit/src/lib.rs", "");
     let p = p.build();
 
     p.cargo("check").run();
@@ -1698,6 +1703,8 @@ fn exclude_members_preferred() {
     assert!(p.root().join("foo/target").is_dir());
     p.cargo("check").cwd("foo/bar").run();
     assert!(!p.root().join("foo/bar/target").is_dir());
+    p.cargo("check").cwd("implicit").run();
+    assert!(!p.root().join("implicit/target").is_dir());
 }
 
 #[cargo_test]

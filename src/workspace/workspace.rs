@@ -1968,13 +1968,15 @@ impl WorkspaceRootConfig {
         }
     }
     /// Checks the path against the `excluded` list.
-    ///
-    /// This method does **not** consider the `members` list.
     fn is_excluded(&self, manifest_path: &Path) -> bool {
         let excluded = self
             .exclude
             .iter()
             .any(|ex| manifest_path.starts_with(self.root_dir.join(ex)));
+
+        if !excluded {
+            return false;
+        }
 
         let explicit_member = match self.members {
             Some(ref members) => members
@@ -1983,7 +1985,7 @@ impl WorkspaceRootConfig {
             None => false,
         };
 
-        !explicit_member && excluded
+        !explicit_member
     }
 
     /// Checks if the path is explicitly listed as a workspace member.
