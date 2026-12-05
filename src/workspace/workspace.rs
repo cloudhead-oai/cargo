@@ -1967,25 +1967,14 @@ impl WorkspaceRootConfig {
             custom_metadata: custom_metadata.clone(),
         }
     }
-    /// Checks the path against the `excluded` list.
+    /// Checks whether an exclusion applies. Explicit member paths take precedence.
     fn is_excluded(&self, manifest_path: &Path) -> bool {
-        let excluded = self
-            .exclude
-            .iter()
-            .any(|ex| manifest_path.starts_with(self.root_dir.join(ex)));
-
-        if !excluded {
-            return false;
-        }
-
-        let explicit_member = match self.members {
-            Some(ref members) => members
+        let matches = |paths: &[String]| {
+            paths
                 .iter()
-                .any(|mem| manifest_path.starts_with(self.root_dir.join(mem))),
-            None => false,
+                .any(|path| manifest_path.starts_with(self.root_dir.join(path)))
         };
-
-        !explicit_member
+        matches(&self.exclude) && !self.members.as_deref().is_some_and(matches)
     }
 
     /// Checks if the path is explicitly listed as a workspace member.
