@@ -634,7 +634,11 @@ fn register_previous_locks(
     // newer version of `serde` requires a new version of `log` it'll get pulled
     // in (as we didn't accidentally lock it to an old version).
     let mut avoid_locking = HashSet::default();
+    // Manifest dependencies can match any previous ID, even one selected for update.
+    let mut locked_by_name =
+        HashMap::<_, Vec<_>>::with_capacity_and_hasher(resolve.len(), Default::default());
     for node in resolve.iter() {
+        locked_by_name.entry(node.name()).or_default().push(node);
         if !keep(&node) {
             add_deps(resolve, node, &mut avoid_locking);
         }
@@ -708,12 +712,10 @@ fn register_previous_locks(
                     continue;
                 }
 
-                // If we match *anything* in the dependency graph then we consider
-                // ourselves all ok, and assume that we'll resolve to that.
+                // Match by package name, regardless of renames or source.
                 let mode = ws.gctx().version_req_match_mode();
-                if resolve
-                    .iter()
-                    .any(|id| dep.matches_ignoring_source(id, mode))
+                if let Some(ids) = locked_by_name.get(&dep.package_name())
+                    && ids.iter().any(|&id| dep.matches_ignoring_source(id, mode))
                 {
                     continue;
                 }
